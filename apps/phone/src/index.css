@@ -1,14 +1,269 @@
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #f5f5f5;
+  background: #08090c;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
 * {
   box-sizing: border-box;
 }
 
 html,
-body {
+body,
+#root {
   margin: 0;
   min-width: 320px;
   min-height: 100%;
 }
 
 body {
+  min-height: 100vh;
+  background: #08090c;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* Main DevLens screen */
+.app {
+  min-height: 100vh;
+  padding: 70px 20px 50px;
+  text-align: center;
+  background: #08090c;
+}
+
+/* Logo */
+.logo {
+  width: 70px;
+  height: 70px;
+  margin: 0 auto 25px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid #333;
+  border-radius: 22px;
+
+  font-size: 32px;
+}
+
+/* Title */
+.app h1 {
   margin: 0;
+
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: 8px;
+}
+
+/* Subtitle */
+.subtitle {
+  margin: 14px 0 45px;
+
+  color: #9a9aa5;
+  font-size: 16px;
+}
+
+/* Main buttons */
+.action-button {
+  display: block;
+
+  width: min(420px, 90%);
+  margin: 14px auto;
+  padding: 18px;
+
+  border: 1px solid #30323a;
+  border-radius: 18px;
+
+  background: #15171e;
+  color: #f5f5f5;
+
+  font-size: 16px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.action-button:hover:not(:disabled) {
+  background: #1d2029;
+  transform: translateY(-1px);
+}
+
+.action-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.action-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Secondary button */
+.action-button.secondary {
+  background: transparent;
+}
+
+/* Connection status */
+.connection {
+  margin-top: 28px;
+
+  color: #f5f5f5;
+  font-size: 14px;
+}
+
+/* =========================
+   AI RESULT CARD
+   ========================= */
+
+.result-card {
+  width: min(520px, 90%);
+  margin: 30px auto;
+  padding: 24px;
+
+  border: 1px solid #333;
+  border-radius: 18px;
+
+  background: #111217;
+
+  text-align: left;
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 15px;
+  margin-bottom: 24px;
+
+  font-weight: 700;
+}
+
+.confidence {
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.result-section {
+  margin-bottom: 22px;
+}
+
+.result-section h3 {
+  margin: 0 0 8px;
+
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.result-section p {
+  margin: 0;
+
+  line-height: 1.6;
+  color: #d5d5dc;
+}
+
+/* Suggested fix */
+.result-section pre {
+  margin: 0;
+
+  padding: 14px;
+
+  border-radius: 10px;
+
+  background: #08090c;
+
+  color: #f5f5f5;
+
+  white-space: pre-wrap;
+  word-break: break-word;
+
+  overflow-x: auto;
+
+  line-height: 1.5;
+}
+
+/* File + line */
+.location {
+  display: flex;
+  justify-content: space-between;
+
+  gap: 20px;
+  padding-top: 16px;
+
+  border-top: 1px solid #333;
+
+  color: #a8a8b2;
+  font-size: 13px;
+}
+
+/* =========================
+   ERROR BOX
+   ========================= */
+
+.error-box {
+  width: min(520px, 90%);
+  margin: 20px auto;
+  padding: 16px;
+
+  border: 1px solid #722;
+  border-radius: 12px;
+
+  background: #180d0d;
+
+  color: #f5f5f5;
+
+  text-align: left;
+}
+
+.error-box strong {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.error-box p {
+  margin: 0;
+
+  color: #d5baba;
+  line-height: 1.5;
+}
+
+/* =========================
+   MOBILE
+   ========================= */
+
+@media (max-width: 600px) {
+  .app {
+    padding-top: 45px;
+  }
+
+  .app h1 {
+    font-size: 38px;
+    letter-spacing: 6px;
+  }
+
+  .subtitle {
+    margin-bottom: 35px;
+  }
+
+  .action-button {
+    width: 92%;
+  }
+
+  .result-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .location {
+    flex-direction: column;
+    gap: 8px;
+  }
 }

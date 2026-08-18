@@ -1,70 +1,161 @@
 import { useState } from 'react'
-import './App.css'
+
+const AGENT_URL = 'http://localhost:4000'
 
 function App() {
-  const [status, setStatus] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState('')
 
-  const checkLaptopConnection = async () => {
-    setStatus('CONNECTING...')
+  async function scanBug() {
+    setLoading(true)
+    setResult(null)
+    setError('')
 
     try {
-      const response = await fetch('http://localhost:4000/api/health')
+      // 1. Ask laptop agent to investigate the known demo bug
+      const investigationResponse = await fetch(
+        `${AGENT_URL}/api/investigate`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            rootDirectory:
+              'C:\\Users\\Astitva\\DevLens\\apps\\demo-app',
 
-      if (!response.ok) {
-        throw new Error('Agent unavailable')
+            errorMessage:
+              "Cannot read properties of undefined (reading 'map')",
+
+            userExplanation:
+              'The product list should appear after login, but the application crashes.',
+          }),
+        }
+      )
+
+      if (!investigationResponse.ok) {
+        throw new Error(
+          'Laptop investigation failed'
+        )
       }
 
-      const data = await response.json()
+      const investigation =
+        await investigationResponse.json()
 
-      if (data.status === 'ok') {
-        setStatus('✓ LAPTOP CONNECTED')
-      } else {
-        setStatus('✕ AGENT ERROR')
+      // 2. Send investigation evidence to AI
+      const analysisResponse = await fetch(
+        `${AGENT_URL}/api/analyze`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            errorMessage:
+              "Cannot read properties of undefined (reading 'map')",
+
+            userExplanation:
+              'The product list should appear after login, but the application crashes.',
+
+            investigation,
+          }),
+        }
+      )
+
+      if (!analysisResponse.ok) {
+        throw new Error(
+          'AI analysis failed'
+        )
       }
-    } catch (error) {
-      console.error(error)
-      setStatus('✕ LAPTOP OFFLINE')
+
+      const analysis =
+        await analysisResponse.json()
+
+      setResult(analysis.analysis)
+    } catch (err) {
+      console.error(err)
+      setError(err.message)
+    } finally {
+      setLoading(false)
     }
   }
 
   return (
-    <div className="app">
-      <main className="home">
-        <div className="brand">
-          <div className="brand-icon">⌁</div>
+    <main className="app">
+      <div className="logo">⌁</div>
 
-          <h1>DEVLENS</h1>
+      <h1>DEVLENS</h1>
 
-          <p>Your AI debugging lens</p>
+      <p className="subtitle">
+        Your AI debugging lens
+      </p>
+
+      <button
+        className="action-button"
+        onClick={scanBug}
+        disabled={loading}
+      >
+        {loading ? '🔄 ANALYZING...' : '📷 SCAN BUG'}
+      </button>
+
+      <button
+        className="action-button"
+        disabled
+      >
+        🎙️ EXPLAIN BUG
+      </button>
+
+      <button
+        className="action-button secondary"
+        disabled
+      >
+        🐛 MY BUGS
+      </button>
+
+      {error && (
+        <div className="error-box">
+          <strong>Error</strong>
+          <p>{error}</p>
         </div>
+      )}
 
-        <div className="actions">
-          <button
-            className="action-button"
-            onClick={checkLaptopConnection}
-          >
-            <span className="icon">📷</span>
-            <span>SCAN BUG</span>
-          </button>
+      {result && (
+        <section className="result-card">
+          <div className="result-header">
+            <span>AI DIAGNOSIS</span>
 
-          <button className="action-button">
-            <span className="icon">🎙️</span>
-            <span>EXPLAIN BUG</span>
-          </button>
+            <span className="confidence">
+              {result.confidence}% CONFIDENCE
+            </span>
+          </div>
 
-          <button className="action-button secondary">
-            <span className="icon">🐛</span>
-            <span>MY BUGS</span>
-          </button>
+          <div className="result-section">
+            <h3>ROOT CAUSE</h3>
+            <p>{result.rootCause}</p>
+          </div>
 
-          {status && (
-            <div className="connection-status">
-              {status}
-            </div>
-          )}
-        </div>
-      </main>
-    </div>
+          <div className="result-section">
+            <h3>WHY IT CRASHES</h3>
+            <p>{result.explanation}</p>
+          </div>
+
+          <div className="result-section">
+            <h3>SUGGESTED FIX</h3>
+            <pre>{result.suggestedFix}</pre>
+          </div>
+
+          <div className="location">
+            <span>{result.file}</span>
+            <span>Line {result.line}</span>
+          </div>
+        </section>
+      )}
+
+      <div className="connection">
+        ✓ LAPTOP CONNECTED
+      </div>
+    </main>
   )
 }
 
