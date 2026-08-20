@@ -13,6 +13,9 @@ function App() {
 })
   const [fixPreview, setFixPreview] = useState(null)
 const [fixLoading, setFixLoading] = useState(false)
+const [rollbackLoading, setRollbackLoading] = useState(false)
+const [fixApplied, setFixApplied] = useState(false)
+const [lastFixedFile, setLastFixedFile] = useState(null)
 
   async function scanBug() {
     setLoading(true)
@@ -134,6 +137,59 @@ setSavedBugs(prev => {
       setLoading(false)
     }
   }
+
+  async function handleRollbackFix() {
+  
+
+  const confirmed = window.confirm(
+    'Are you sure you want to roll back this fix?'
+  )
+
+  if (!confirmed) {
+    return
+  }
+
+  try {
+    setRollbackLoading(true)
+
+    const response = await fetch(
+      'http://localhost:4000/api/rollback-fix',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+  rootDirectory:
+    'C:\\Users\\Astitva\\DevLens\\apps\\demo-app',
+  file: lastFixedFile,
+}),
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || 'Rollback failed'
+      )
+    }
+
+    alert('↩️ Fix rolled back successfully!')
+
+    setFixPreview(null)
+    setFixApplied(false)
+
+  } catch (error) {
+    console.error(error)
+
+    alert(
+      `Rollback failed: ${error.message}`
+    )
+  } finally {
+    setRollbackLoading(false)
+  }
+}
 
   async function previewFix() {
   if (!result) return
@@ -300,6 +356,14 @@ setSavedBugs(prev => {
       >
         CANCEL
       </button>
+      <button
+  onClick={handleRollbackFix}
+  disabled={rollbackLoading}
+>
+  {rollbackLoading
+    ? 'ROLLING BACK...'
+    : '↩️ ROLLBACK FIX'}
+</button>
 
       <button
   className="confirm-fix-button"
@@ -336,10 +400,12 @@ setSavedBugs(prev => {
       }
 
       alert(
-        `✅ Fix applied successfully!\n\n${data.file}\nBackup created.`
-      )
+  `✅ Fix applied successfully!\n\n${data.file}\nBackup created.`
+)
 
-      setFixPreview(null)
+setLastFixedFile(data.file)
+setFixApplied(true)
+setFixPreview(null)
 
     } catch (err) {
       console.error(err)
@@ -356,6 +422,17 @@ setSavedBugs(prev => {
 </button>
     </div>
   </div>
+)}
+{fixApplied && result && (
+  <button
+    className="rollback-fix-button"
+    onClick={handleRollbackFix}
+    disabled={rollbackLoading}
+  >
+    {rollbackLoading
+      ? '🔄 ROLLING BACK...'
+      : '↩️ ROLLBACK LAST FIX'}
+  </button>
 )}
           </div>
 

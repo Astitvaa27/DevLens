@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 function ProductList() {
-  const [products] = useState([])
+  const [products] = useState()
 
   return (
     <div>

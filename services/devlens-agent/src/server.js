@@ -388,6 +388,80 @@ app.post('/api/apply-fix', (req, res) => {
   }
 })
 
+app.post('/api/rollback-fix', (req, res) => {
+  try {
+    const {
+      rootDirectory,
+      file,
+    } = req.body
+
+    if (!rootDirectory || !file) {
+      return res.status(400).json({
+        error:
+          'rootDirectory and file are required',
+      })
+    }
+
+    const absoluteRoot = path.resolve(rootDirectory)
+
+    const targetFile = path.resolve(
+      absoluteRoot,
+      file
+    )
+
+    // Security: prevent accessing files outside project
+    if (
+      targetFile !== absoluteRoot &&
+      !targetFile.startsWith(
+        absoluteRoot + path.sep
+      )
+    ) {
+      return res.status(403).json({
+        error:
+          'File is outside the project directory',
+      })
+    }
+
+    const backupFile =
+      `${targetFile}.devlens-backup`
+
+    const fs = require('fs')
+
+    if (!fs.existsSync(backupFile)) {
+      return res.status(404).json({
+        error:
+          'No backup found for this file',
+      })
+    }
+
+    fs.copyFileSync(
+      backupFile,
+      targetFile
+    )
+
+    fs.unlinkSync(backupFile)
+
+    console.log(
+      `DevLens rolled back changes in ${file}`
+    )
+
+    return res.json({
+      status: 'rolled_back',
+      message:
+        'Fix rolled back successfully',
+      file,
+    })
+  } catch (error) {
+    console.error(error)
+
+    return res.status(500).json({
+      error:
+        'Could not roll back the fix',
+      details: error.message,
+    })
+  }
+})
+
 app.listen(PORT, () => {
   console.log(
     `DevLens Agent running on http://localhost:${PORT}`
