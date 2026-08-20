@@ -39,8 +39,42 @@ function investigateBug({
     ),
   }))
 
+  // Combine all repository matches
+  const allResults = searches.flatMap((search) =>
+    search.results.map((result) => ({
+      ...result,
+      matchedTerm: search.term,
+    }))
+  )
+
+  // Prioritize the most useful crash clues
+  const priorityTerms = [
+    'products.map',
+    'useState()',
+    'ProductList',
+  ]
+
+  let crashLocation = null
+
+  for (const term of priorityTerms) {
+    const match = allResults.find(
+      (result) => result.matchedTerm === term
+    )
+
+    if (match) {
+      crashLocation = {
+        file: match.file,
+        line: match.line,
+        column: 1,
+      }
+
+      break
+    }
+  }
+
   return {
     searchTerms,
+    crashLocation,
     searches,
   }
 }

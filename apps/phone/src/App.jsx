@@ -6,6 +6,13 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [savedBugs, setSavedBugs] = useState(() => {
+  const saved = localStorage.getItem('devlens-bugs')
+  return saved ? JSON.parse(saved) : []
+})
+  const [fixPreview, setFixPreview] = useState(null)
+const [fixLoading, setFixLoading] = useState(false)
 
   async function scanBug() {
     setLoading(true)
@@ -13,7 +20,28 @@ function App() {
     setError('')
 
     try {
-      // 1. Ask laptop agent to investigate the known demo bug
+      // 1. Get the REAL runtime error captured by DevLens
+      const runtimeResponse = await fetch(
+        `${AGENT_URL}/api/runtime-error`
+      )
+
+      if (!runtimeResponse.ok) {
+        throw new Error(
+          'No runtime error has been captured yet'
+        )
+      }
+
+      const runtimeData =
+        await runtimeResponse.json()
+
+      const runtimeError = runtimeData.error
+
+      const runtimeErrorText = [
+        runtimeError.message,
+        runtimeError.stack,
+      ].filter(Boolean).join('\n')
+
+      // 2. Investigate the repository using the REAL error
       const investigationResponse = await fetch(
         `${AGENT_URL}/api/investigate`,
         {
@@ -25,11 +53,10 @@ function App() {
             rootDirectory:
               'C:\\Users\\Astitva\\DevLens\\apps\\demo-app',
 
-            errorMessage:
-              "Cannot read properties of undefined (reading 'map')",
+            errorMessage: runtimeErrorText,
 
             userExplanation:
-              'The product list should appear after login, but the application crashes.',
+              'The application crashed during runtime.',
           }),
         }
       )
@@ -43,7 +70,7 @@ function App() {
       const investigation =
         await investigationResponse.json()
 
-      // 2. Send investigation evidence to AI
+      // 3. Send REAL error + investigation to Gemini
       const analysisResponse = await fetch(
         `${AGENT_URL}/api/analyze`,
         {
@@ -52,11 +79,10 @@ function App() {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            errorMessage:
-              "Cannot read properties of undefined (reading 'map')",
+            errorMessage: runtimeErrorText,
 
             userExplanation:
-              'The product list should appear after login, but the application crashes.',
+              'The application crashed during runtime.',
 
             investigation,
           }),
@@ -72,7 +98,35 @@ function App() {
       const analysis =
         await analysisResponse.json()
 
-      setResult(analysis.analysis)
+      const bug = {
+  id: Date.now(),
+  title: analysis.analysis.rootCause,
+  rootCause: analysis.analysis.rootCause,
+  explanation: analysis.analysis.explanation,
+  suggestedFix: analysis.analysis.suggestedFix,
+  confidence: analysis.analysis.confidence,
+  file: analysis.analysis.file,
+  line: analysis.analysis.line,
+  crashLocation: analysis.crashLocation,
+  timestamp: new Date().toISOString(),
+  oldCode: analysis.analysis.oldCode,
+newCode: analysis.analysis.newCode,
+}
+
+setResult(bug)
+
+setSavedBugs(prev => {
+  const updated = [bug, ...prev]
+
+  localStorage.setItem(
+    'devlens-bugs',
+    JSON.stringify(updated)
+  )
+
+  return updated
+})
+
+      
     } catch (err) {
       console.error(err)
       setError(err.message)
@@ -80,6 +134,50 @@ function App() {
       setLoading(false)
     }
   }
+
+  async function previewFix() {
+  if (!result) return
+
+  setFixLoading(true)
+  setFixPreview(null)
+
+  try {
+    const response = await fetch(
+      `${AGENT_URL}/api/preview-fix`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+  rootDirectory:
+    'C:\\Users\\Astitva\\DevLens\\apps\\demo-app',
+
+  file: result.file,
+  line: result.line,
+  oldCode: result.oldCode,
+  newCode: result.newCode,
+  suggestedFix: result.suggestedFix,
+}),
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || 'Could not prepare fix'
+      )
+    }
+
+    setFixPreview(data)
+  } catch (err) {
+    console.error(err)
+    setError(err.message)
+  } finally {
+    setFixLoading(false)
+  }
+}
 
   return (
     <main className="app">
@@ -107,8 +205,12 @@ function App() {
       </button>
 
       <button
-        className="action-button secondary"
-        disabled
+        className="action-button"
+        onClick={() => {
+          document
+            .getElementById('bugs-history')
+            ?.scrollIntoView({ behavior: 'smooth' })
+        }}
       >
         🐛 MY BUGS
       </button>
@@ -141,14 +243,199 @@ function App() {
           </div>
 
           <div className="result-section">
-            <h3>SUGGESTED FIX</h3>
+            <div className="fix-header">
+              <h3>SUGGESTED FIX</h3>
+
+              <button
+                className="copy-button"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(result.suggestedFix)
+                  setCopied(true)
+
+                  setTimeout(() => {
+                    setCopied(false)
+                  }, 2000)
+                }}
+              >
+                {copied ? '✅ COPIED!' : '📋 COPY FIX'}
+              </button>
+            </div>
+
             <pre>{result.suggestedFix}</pre>
+            <button
+  className="apply-fix-button"
+  onClick={previewFix}
+  disabled={fixLoading}
+>
+  {fixLoading
+    ? '🔄 PREPARING FIX...'
+    : '🔧 APPLY FIX'}
+</button>
+{fixPreview && (
+  <div className="fix-preview">
+    <h3>🔧 FIX PREVIEW</h3>
+
+    <p>
+      DevLens is ready to modify:
+    </p>
+
+    <strong>{fixPreview.file}</strong>
+
+    <p>
+      Line {fixPreview.line}
+    </p>
+
+    <div className="code-change-preview">
+  <p><strong>REPLACE:</strong></p>
+  <pre>{fixPreview.oldCode}</pre>
+
+  <p><strong>WITH:</strong></p>
+  <pre>{fixPreview.newCode}</pre>
+</div>
+
+    <div className="fix-actions">
+      <button
+        className="cancel-fix-button"
+        onClick={() => setFixPreview(null)}
+      >
+        CANCEL
+      </button>
+
+      <button
+  className="confirm-fix-button"
+  onClick={async () => {
+    try {
+      setFixLoading(true)
+
+      const response = await fetch(
+        `${AGENT_URL}/api/apply-fix`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            rootDirectory:
+              'C:\\Users\\Astitva\\DevLens\\apps\\demo-app',
+
+            file: result.file,
+            line: result.line,
+            oldCode: result.oldCode,
+            newCode: result.newCode,
+            suggestedFix: result.suggestedFix,
+          }),
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || 'Could not apply fix'
+        )
+      }
+
+      alert(
+        `✅ Fix applied successfully!\n\n${data.file}\nBackup created.`
+      )
+
+      setFixPreview(null)
+
+    } catch (err) {
+      console.error(err)
+      setError(err.message)
+    } finally {
+      setFixLoading(false)
+    }
+  }}
+  disabled={fixLoading}
+>
+  {fixLoading
+    ? '🔄 APPLYING...'
+    : '✅ CONFIRM FIX'}
+</button>
+    </div>
+  </div>
+)}
           </div>
 
           <div className="location">
-            <span>{result.file}</span>
-            <span>Line {result.line}</span>
+            <div>
+              <strong>📍 CRASH LOCATION</strong>
+              <div>
+                {result.crashLocation?.file || 'Not detected'}
+              </div>
+            </div>
+
+            <div>
+              {result.crashLocation?.line
+                ? `Line ${result.crashLocation.line}`
+                : 'Line not detected'}
+              {result.crashLocation?.column
+                ? ` : Column ${result.crashLocation.column}`
+                : ''}
+            </div>
           </div>
+
+          <div className="location">
+            <div>
+              <strong>🔍 ROOT CAUSE LOCATION</strong>
+              <div>{result.file}</div>
+            </div>
+
+            <div>
+              Line {result.line}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {savedBugs.length > 0 && (
+        <section id="bugs-history" className="bugs-history">
+          <div className="history-header">
+            <h2>MY BUGS</h2>
+            <span>{savedBugs.length} saved</span>
+          </div>
+
+          {savedBugs.map((bug, index) => (
+            <div className="bug-history-card" key={index}>
+              <div className="bug-history-top">
+                <strong>{bug.rootCause}</strong>
+                <span>{bug.confidence}%</span>
+              </div>
+
+              <p>{bug.explanation}</p>
+
+              <div className="bug-history-location">
+                <span>{bug.file}</span>
+                <span>Line {bug.line}</span>
+              </div>
+
+              <button
+  className="history-fix-button"
+  onClick={async () => {
+    await navigator.clipboard.writeText(
+      bug.suggestedFix
+    )
+  }}
+>
+  📋 COPY FIX
+</button>
+<button
+  className="history-view-button"
+  onClick={() => {
+    setResult(bug)
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    })
+  }}
+>
+  🔍 VIEW DIAGNOSIS
+</button>
+            </div>
+          ))}
         </section>
       )}
 

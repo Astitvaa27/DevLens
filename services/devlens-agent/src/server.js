@@ -9,6 +9,8 @@ const { investigateBug } = require('./investigate')
 const { analyzeBug } = require('./aiAnalyzer')
 
 const app = express()
+let latestRuntimeError = null
+
 const PORT = 4000
 
 app.use(cors())
@@ -104,34 +106,283 @@ app.post('/api/investigate', (req, res) => {
 
 app.post('/api/analyze', async (req, res) => {
   try {
-    const {
-      errorMessage,
-      userExplanation,
-      investigation,
-    } = req.body
+    const { errorMessage, investigation } = req.body;
 
     if (!errorMessage || !investigation) {
       return res.status(400).json({
-        error:
-          'errorMessage and investigation are required',
-      })
+        error: 'errorMessage and investigation are required'
+      });
     }
+
+    console.log('Analyzing crash...');
+    console.log('Error:', errorMessage);
+
+    // Extract file + line from a React/Vite stack trace
+    const locationMatch = errorMessage.match(
+      /(?:at\s+.*\()?([A-Za-z0-9_./\\-]+\.(?:jsx|tsx|js|ts)):(\d+):(\d+)\)?/
+    );
+
+    let crashLocation = null;
+
+    if (locationMatch) {
+  let filePath = locationMatch[1];
+
+  // Remove Vite dev-server port if it appears in the path
+  filePath = filePath.replace(/^\d+\//, '');
+
+  crashLocation = {
+      file: filePath,
+      line: Number(locationMatch[2]),
+      column: Number(locationMatch[3])
+    };
+
+    console.log('Exact crash location:', crashLocation);
+  }
 
     const analysis = await analyzeBug({
       errorMessage,
-      userExplanation,
       investigation,
-    })
+      crashLocation
+    });
 
     return res.json({
       status: 'analyzed',
-      analysis,
-    })
+      crashLocation,
+      analysis
+    });
+
   } catch (error) {
-    console.error('AI analysis failed:', error)
+    console.error('Analysis failed:', error);
 
     return res.status(500).json({
       error: 'AI analysis failed',
+      details: error.message
+    });
+  }
+});
+
+app.post('/api/runtime-error', (req, res) => {
+  const {
+    message,
+    stack,
+    componentStack,
+    timestamp,
+  } = req.body
+
+  latestRuntimeError = {
+    message: message || 'Unknown runtime error',
+    stack: stack || '',
+    componentStack: componentStack || '',
+    timestamp: timestamp || new Date().toISOString(),
+  }
+
+  console.log(
+    'Runtime error captured by DevLens:'
+  )
+
+  console.log(
+    latestRuntimeError.message
+  )
+
+  res.json({
+    status: 'captured',
+    error: latestRuntimeError,
+  })
+})
+
+app.get('/api/runtime-error', (req, res) => {
+  if (!latestRuntimeError) {
+    return res.status(404).json({
+      error: 'No runtime error captured yet',
+    })
+  }
+
+  res.json({
+    status: 'available',
+    error: latestRuntimeError,
+  })
+})
+
+app.post('/api/preview-fix', (req, res) => {
+  try {
+    const {
+      rootDirectory,
+      file,
+      line,
+      oldCode,
+      newCode,
+      suggestedFix,
+    } = req.body
+
+    if (
+      !rootDirectory ||
+      !file ||
+      !line ||
+      !oldCode ||
+      !newCode
+    ) {
+      return res.status(400).json({
+        error:
+          'rootDirectory, file, line, oldCode and newCode are required',
+      })
+    }
+
+    const absoluteRoot = path.resolve(rootDirectory)
+
+    const targetFile = path.resolve(
+      absoluteRoot,
+      file
+    )
+
+    // Security: stay inside project
+    if (
+      targetFile !== absoluteRoot &&
+      !targetFile.startsWith(
+        absoluteRoot + path.sep
+      )
+    ) {
+      return res.status(403).json({
+        error:
+          'File is outside the project directory',
+      })
+    }
+
+    const fs = require('fs')
+
+    if (!fs.existsSync(targetFile)) {
+      return res.status(404).json({
+        error: 'Target file does not exist',
+      })
+    }
+
+    const content = fs.readFileSync(
+      targetFile,
+      'utf8'
+    )
+
+    if (!content.includes(oldCode)) {
+      return res.status(409).json({
+        error:
+          'Original code was not found. File may have changed.',
+      })
+    }
+
+    return res.json({
+      status: 'preview',
+      file,
+      line,
+      oldCode,
+      newCode,
+      suggestedFix,
+      message: 'Fix is ready for confirmation',
+    })
+
+  } catch (error) {
+    console.error(error)
+
+    return res.status(500).json({
+      error: 'Could not prepare fix',
+      details: error.message,
+    })
+  }
+})
+
+app.post('/api/apply-fix', (req, res) => {
+  try {
+    const {
+      rootDirectory,
+      file,
+      line,
+      oldCode,
+      newCode,
+    } = req.body
+
+    if (
+      !rootDirectory ||
+      !file ||
+      !line ||
+      !oldCode ||
+      !newCode
+    ) {
+      return res.status(400).json({
+        error:
+          'rootDirectory, file, line, oldCode and newCode are required',
+      })
+    }
+
+    const absoluteRoot = path.resolve(rootDirectory)
+    const targetFile = path.resolve(
+      absoluteRoot,
+      file
+    )
+
+    // Security: prevent modifying files outside the project
+    if (
+      targetFile !== absoluteRoot &&
+      !targetFile.startsWith(
+        absoluteRoot + path.sep
+      )
+    ) {
+      return res.status(403).json({
+        error: 'File is outside the project directory',
+      })
+    }
+
+    const fs = require('fs')
+
+    if (!fs.existsSync(targetFile)) {
+      return res.status(404).json({
+        error: 'Target file does not exist',
+      })
+    }
+
+    const content = fs.readFileSync(
+      targetFile,
+      'utf8'
+    )
+
+    if (!content.includes(oldCode)) {
+      return res.status(409).json({
+        error:
+          'Original code was not found. File may have changed.',
+      })
+    }
+
+    // Create backup before modifying anything
+    const backupFile = `${targetFile}.devlens-backup`
+
+    fs.copyFileSync(
+      targetFile,
+      backupFile
+    )
+
+    const updatedContent = content.replace(
+      oldCode,
+      newCode
+    )
+
+    fs.writeFileSync(
+      targetFile,
+      updatedContent,
+      'utf8'
+    )
+
+    console.log(
+      `DevLens applied fix to ${file}`
+    )
+
+    return res.json({
+      status: 'applied',
+      message: 'Fix applied successfully',
+      file,
+      line,
+      backupFile,
+    })
+  } catch (error) {
+    console.error(error)
+
+    return res.status(500).json({
+      error: 'Could not apply fix',
       details: error.message,
     })
   }
