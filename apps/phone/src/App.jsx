@@ -16,6 +16,7 @@ const [fixLoading, setFixLoading] = useState(false)
 const [rollbackLoading, setRollbackLoading] = useState(false)
 const [fixApplied, setFixApplied] = useState(false)
 const [lastFixedFile, setLastFixedFile] = useState(null)
+const [historySearch, setHistorySearch] = useState('')
 
   async function scanBug() {
     setLoading(true)
@@ -117,6 +118,7 @@ newCode: analysis.analysis.newCode,
 }
 
 setResult(bug)
+
 
 setSavedBugs(prev => {
   const updated = [bug, ...prev]
@@ -234,7 +236,15 @@ setSavedBugs(prev => {
     setFixLoading(false)
   }
 }
+const filteredBugs = savedBugs.filter((bug) => {
+  const search = historySearch.toLowerCase()
 
+  return (
+    bug.errorMessage?.toLowerCase().includes(search) ||
+    bug.file?.toLowerCase().includes(search) ||
+    bug.explanation?.toLowerCase().includes(search)
+  )
+})
   return (
     <main className="app">
       <div className="logo">⌁</div>
@@ -469,12 +479,40 @@ setFixPreview(null)
 
       {savedBugs.length > 0 && (
         <section id="bugs-history" className="bugs-history">
+          <input
+  type="text"
+  className="history-search"
+  placeholder="🔍 Search bugs by error or file..."
+  value={historySearch}
+  onChange={(event) =>
+    setHistorySearch(event.target.value)
+  }
+/>
           <div className="history-header">
-            <h2>MY BUGS</h2>
-            <span>{savedBugs.length} saved</span>
-          </div>
+  <h2>MY BUGS</h2>
 
-          {savedBugs.map((bug, index) => (
+  <div className="history-actions">
+    <span>{savedBugs.length} saved</span>
+
+    <button
+      className="clear-history-button"
+      onClick={() => {
+        const confirmed = window.confirm(
+          'Clear all saved bug history?'
+        )
+
+        if (!confirmed) return
+
+        setSavedBugs([])
+        localStorage.removeItem('devlens-bugs')
+      }}
+    >
+      🗑️ CLEAR HISTORY
+    </button>
+  </div>
+</div>
+
+          {filteredBugs.map((bug, index) => (
             <div className="bug-history-card" key={index}>
               <div className="bug-history-top">
                 <strong>{bug.rootCause}</strong>
@@ -487,6 +525,9 @@ setFixPreview(null)
                 <span>{bug.file}</span>
                 <span>Line {bug.line}</span>
               </div>
+                  <div className="bug-history-time">
+      {new Date(bug.timestamp).toLocaleString()}
+    </div>
 
               <button
   className="history-fix-button"

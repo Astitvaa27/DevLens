@@ -221,4 +221,150 @@
 .history-view-button:hover {
   background: #1a1b20;
 }
+
+.history-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.clear-history-button {
+  background: transparent;
+  border: 1px solid #ff5c5c;
+  color: #ff5c5c;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.clear-history-button:hover {
+  opacity: 0.8;
+}
+
+.bug-history-time {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.bug-history-card {
+  width: 100%;
+  max-width: 620px;
+  margin: 16px auto;
+  padding: 20px;
+  background: #111827;
+  border: 1px solid #2a3344;
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+.bug-history-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.bug-history-top strong {
+  font-size: 16px;
+}
+
+.bug-history-top span {
+  color: #60a5fa;
+  font-weight: 700;
+}
+
+.bug-history-card p {
+  margin: 14px 0;
+  line-height: 1.6;
+  color: #cbd5e1;
+}
+
+.bug-history-location {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.bug-history-time {
+  margin-top: 14px;
+  font-size: 12px;
+  color: #64748b;
+  border-top: 1px solid #2a3344;
+  padding-top: 12px;
+}
+
+.bugs-history .bug-history-card,
+.bug-history-card {
+  width: min(620px, calc(100% - 32px));
+  margin: 16px auto;
+  padding: 20px;
+  background: #111827;
+  border: 1px solid #2a3344;
+  border-radius: 14px;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.bug-history-card .bug-history-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.bug-history-card .bug-history-top strong {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.bug-history-card .bug-history-top span {
+  flex-shrink: 0;
+  color: #60a5fa;
+  font-weight: 700;
+}
+
+.bug-history-card p {
+  margin: 14px 0;
+  line-height: 1.6;
+  color: #cbd5e1;
+}
+
+.bug-history-card .bug-history-location {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.bug-history-card .bug-history-time {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #2a3344;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.bugs-history {
+  width: 100%;
+  max-width: 700px;
+  margin: 40px auto;
+  text-align: left;
+}
+
+.bugs-history .bug-history-card {
+  width: 100%;
+  margin: 16px 0;
+  padding: 20px;
+  background: #111827;
+  border: 1px solid #2a3344;
+  border-radius: 14px;
+  box-sizing: border-box;
+  text-align: left;
+}
 }
