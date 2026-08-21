@@ -113,8 +113,10 @@ const [historySearch, setHistorySearch] = useState('')
   line: analysis.analysis.line,
   crashLocation: analysis.crashLocation,
   timestamp: new Date().toISOString(),
+  status: 'detected',
   oldCode: analysis.analysis.oldCode,
 newCode: analysis.analysis.newCode,
+
 }
 
 setResult(bug)
@@ -178,7 +180,20 @@ setSavedBugs(prev => {
     }
 
     alert('↩️ Fix rolled back successfully!')
+    setSavedBugs(prev => {
+  const updated = prev.map(bug =>
+    bug.id === result.id
+      ? { ...bug, status: 'rolled_back' }
+      : bug
+  )
 
+  localStorage.setItem(
+    'devlens-bugs',
+    JSON.stringify(updated)
+  )
+
+  return updated
+})
     setFixPreview(null)
     setFixApplied(false)
 
@@ -415,6 +430,20 @@ const filteredBugs = savedBugs.filter((bug) => {
 
 setLastFixedFile(data.file)
 setFixApplied(true)
+setSavedBugs(prev => {
+  const updated = prev.map(bug =>
+    bug.id === result.id
+      ? { ...bug, status: 'fixed' }
+      : bug
+  )
+
+  localStorage.setItem(
+    'devlens-bugs',
+    JSON.stringify(updated)
+  )
+
+  return updated
+})
 setFixPreview(null)
 
     } catch (err) {
@@ -515,9 +544,20 @@ setFixPreview(null)
           {filteredBugs.map((bug, index) => (
             <div className="bug-history-card" key={index}>
               <div className="bug-history-top">
-                <strong>{bug.rootCause}</strong>
-                <span>{bug.confidence}%</span>
-              </div>
+  <strong>{bug.rootCause}</strong>
+
+  <div className="bug-status-area">
+    <span className={`status-badge ${bug.status || 'detected'}`}>
+      {bug.status === 'fixed'
+        ? '🟢 FIXED'
+        : bug.status === 'rolled_back'
+        ? '🔴 ROLLED BACK'
+        : '🟡 DETECTED'}
+    </span>
+
+    <span>{bug.confidence}%</span>
+  </div>
+</div>
 
               <p>{bug.explanation}</p>
 
