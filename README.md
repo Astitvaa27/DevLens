@@ -1,69 +1,73 @@
 # 🔍 DevLens
 
-> Your AI debugging lens — record a bug, understand the root cause, and apply a suggested fix.
+> **Your AI Debugging Lens — Capture the bug. Understand the cause. Fix with confidence.**
 
-DevLens is an AI-powered debugging assistant that helps developers analyze application errors through screen recordings and provides:
+DevLens is an AI-powered debugging assistant that helps developers analyze application bugs through **screen recordings or uploaded videos**.
 
-- 🐞 Bug detection and root cause analysis
-- 🤖 AI-generated diagnosis with confidence score
-- 🔧 Suggested code fixes
-- ⚡ Apply Fix workflow with preview and confirmation
-- 🧠 Simple, beginner-friendly bug explanations
-- 📁 Project connection and bug history
+It turns a bug into a clear workflow:
 
-## 🚀 Demo Flow
+**🎥 Capture → 🤖 Analyze → 🔍 Diagnose → 🔧 Preview Fix → 🧠 Understand → 📊 Track**
 
-1. Connect a project
-2. Record or upload a bug video
-3. Analyze the bug
-4. View the root cause and suggested fix
-5. Preview and confirm the fix
-6. Get a simple explanation of what happened
+## ✨ Features
+
+- 🎥 **Record or Upload Bugs** — Capture application errors through screen recording or video upload.
+- 🤖 **AI Diagnosis** — Identify the root cause, crash location, confidence score, and suggested fix.
+- 🔧 **Fix Preview** — Review the code change before confirming it.
+- 🟢 **Confirm / 🔴 Rollback** — Track whether a fix is applied or reverted.
+- 🧠 **Bug Explained** — Get a simple, beginner-friendly explanation of what happened and why.
+- 📊 **My Bugs Dashboard** — View total, detected, fixed, and rolled-back bugs.
+- 🔍 **Bug History & Search** — Search previous bugs, copy fixes, and revisit diagnoses.
+- 📁 **Project Connection** — Organize debugging around the connected project.
+
+## 🚀 How It Works
+
+```text
+Connect Project
+      ↓
+Record / Upload Bug
+      ↓
+AI Analysis
+      ↓
+Root Cause + Suggested Fix
+      ↓
+Preview Code Changes
+      ↓
+Confirm or Rollback
+      ↓
+Bug Explanation + History
+```
 
 ## 📸 Screenshots
 
-### Home Screen
-<img width="1919" height="1079" alt="1" src="https://github.com/user-attachments/assets/945a7a39-8c9f-4c59-b43b-20fa08888af3" />
+### 🏠 DevLens Dashboard
+<img width="1919" height="1079" alt="11" src="https://github.com/user-attachments/assets/ea06bbfc-a81c-464e-bfba-87f8700dfdcd" />
 
 
-### Scan Bug
-<img width="1919" height="1079" alt="2" src="https://github.com/user-attachments/assets/55eb63b4-f0d0-42c3-8be9-e7bc9ee13134" />
+### 🎥 Scan Bug
+<img width="1919" height="1079" alt="14" src="https://github.com/user-attachments/assets/1c23f8fb-4883-494e-9ce9-f40cf1ab7227" />
 
 
-### Video Captured
-<img width="1906" height="1076" alt="3" src="https://github.com/user-attachments/assets/00dfbec2-741d-4f35-a5b3-a37115e6d9a5" />
+### 🤖 AI Diagnosis & Fix Preview
+<img width="1919" height="1079" alt="15" src="https://github.com/user-attachments/assets/63dc6e03-c597-45b1-91c6-480edca075df" />
 
 
-### AI Diagnosis
-<img width="1919" height="1079" alt="4" src="https://github.com/user-attachments/assets/95bcf747-a58d-46dc-949e-209c94b39b0e" />
+### 🧠 Bug Explained
+<img width="1919" height="1079" alt="17" src="https://github.com/user-attachments/assets/9e73d514-3719-4fdf-b6ac-fd624755e5eb" />
+<img width="1919" height="1079" alt="16" src="https://github.com/user-attachments/assets/e78d7005-1248-45f0-9502-fe9d39f6e17b" />
 
-
-### Connect Project
-<img width="1919" height="1079" alt="5" src="https://github.com/user-attachments/assets/2908a1ff-4c44-4130-9433-58591c6c3b17" />
-
-
-### Apply Fix
-<img width="1919" height="1079" alt="6" src="https://github.com/user-attachments/assets/c940f3dd-8dd1-4b8e-9c5c-47ef7dc70161" />
-
-
-### Bug Explained
-<img width="1919" height="1079" alt="7" src="https://github.com/user-attachments/assets/c6dcec97-f937-42ee-a295-b6a0c5f0733d" />
-
-
-### Connected Project
-<img width="1919" height="777" alt="8" src="https://github.com/user-attachments/assets/0f066fc5-51ab-45f9-b764-519c6ff6d012" />
 
 
 ## 🛠️ Tech Stack
 
-- React + Vite
-- Node.js + Express
-- AI-powered bug analysis
-- Video recording and upload
-- File system integration
+- **Frontend:** React + Vite
+- **Backend:** Node.js + Express
+- **AI:** AI-powered bug analysis
+- **Core:** Video recording, bug diagnosis, fix preview, project connection, and bug history
 
-## 💡 Built For
+## 🏆 Built For
 
 **iQOO Quest 2026 Hackathon**
 
-DevLens aims to make debugging faster and easier by turning bugs into clear explanations and actionable fixes.
+> **See the Bug. Understand the Cause. Fix with Confidence.**
+
+### 🔍 DevLens — Your AI Debugging Lens
